@@ -1,11 +1,14 @@
 package com.alura.avaliacao_pratica.model;
 
 import com.alura.avaliacao_pratica.model.enums.RoomStatus;
-import jakarta.persistence.OneToMany;
+import jakarta.persistence.*;
 
 import java.util.List;
 
+@Entity
 public class Room {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String name;
