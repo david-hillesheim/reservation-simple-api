@@ -1,22 +1,81 @@
 package com.alura.avaliacao_pratica.service;
 
+import com.alura.avaliacao_pratica.dto.ReservationRequestDto;
 import com.alura.avaliacao_pratica.model.Reservation;
+import com.alura.avaliacao_pratica.model.Room;
+import com.alura.avaliacao_pratica.model.User;
+import com.alura.avaliacao_pratica.model.enums.RoomStatus;
 import com.alura.avaliacao_pratica.repository.ReservationRepository;
+import com.alura.avaliacao_pratica.repository.RoomRepository;
+import com.alura.avaliacao_pratica.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 @Service
 public class ReservationService {
 
     private final ReservationRepository repository;
+    private final RoomRepository roomRepository;
+    private final UserRepository userRepository;
 
-    public ReservationService(ReservationRepository repository) {
+    public ReservationService(ReservationRepository repository, RoomRepository roomRepository, UserRepository userRepository) {
         this.repository = repository;
+        this.roomRepository = roomRepository;
+        this.userRepository = userRepository;
     }
 
-    public Reservation save(Reservation reservation) {
-        return repository.save(reservation);
+    public boolean isValidDates(LocalDateTime beginDate, LocalDateTime endDate, Room room) {
+        List<Reservation> invalidDates = room.getReservations().stream()
+                .filter(r -> validateDate(beginDate, endDate, r.getBeginDate(), r.getEndDate()))
+                .toList();
+        return invalidDates.isEmpty();
+    }
+
+    public boolean validateDate(
+            LocalDateTime beginA,
+            LocalDateTime endA,
+            LocalDateTime beginB,
+            LocalDateTime endB
+    ) {
+        return beginA.isBefore(endB) && beginB.isBefore(endA);
+    }
+
+    public boolean isValidDateInterval(LocalDateTime beginDate, LocalDateTime endDate) {
+        return (!beginDate.toLocalDate().equals(endDate.toLocalDate())) ||
+                (beginDate.toLocalTime().isAfter(LocalTime.of(8, 0)) &&
+                        endDate.toLocalTime().isBefore(LocalTime.of(22, 0)));
+    }
+
+    public Reservation save(ReservationRequestDto requestDto) {
+        Room room = roomRepository.findById(requestDto.roomId())
+                .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + requestDto.roomId()));
+        User user = userRepository.findById(requestDto.userId())
+                .orElseThrow(() -> new RuntimeException("Nenhum usuário encontrado para o id: " + requestDto.roomId()));
+
+        if (
+                !isValidDates(requestDto.beginDate(), requestDto.endDate(), room) ||
+                        !isValidDateInterval(requestDto.beginDate(), requestDto.endDate())
+        ) {
+            throw new RuntimeException("Datas inválidas!");
+        }
+
+        if (requestDto.numberOfPeople() > room.getCapacity()) {
+            throw new RuntimeException("Capacidade maior que a disponível para a sala!");
+        }
+
+        if (room.getStatus() == RoomStatus.INATIVA) {
+            throw new RuntimeException("A sala está inativa no momento!");
+        }
+        return repository.save(new Reservation(
+                requestDto.beginDate(),
+                requestDto.endDate(),
+                user,
+                room,
+                requestDto.numberOfPeople()
+        ));
     }
 
     public List<Reservation> findAll() {
@@ -28,14 +87,37 @@ public class ReservationService {
                 .orElseThrow(() -> new RuntimeException("Nenhuma reserva encontrada para o id: " + id));
     }
 
-    public Reservation update(Long id, Reservation reservation) {
+    public Reservation update(Long id, ReservationRequestDto requestDto) {
         Reservation updatedReservation = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Nenhuma reserva encontrada para o id: " + id));
 
-        updatedReservation.setBeginDate(reservation.getBeginDate());
-        updatedReservation.setEndDate(reservation.getEndDate());
-        updatedReservation.setRoom(reservation.getRoom());
-        updatedReservation.setUser(reservation.getUser());
+        Room room = roomRepository.findById(requestDto.roomId())
+                .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + requestDto.roomId()));
+
+        User user = userRepository.findById(requestDto.userId())
+                .orElseThrow(() -> new RuntimeException("Nenhum usuário encontrado para o id: " + requestDto.roomId()));
+
+        if (
+                !isValidDates(requestDto.beginDate(), requestDto.endDate(), room) ||
+                        !isValidDateInterval(requestDto.beginDate(), requestDto.endDate())
+        ) {
+            throw new RuntimeException("Datas inválidas!");
+        }
+
+        if (requestDto.numberOfPeople() > room.getCapacity()) {
+            throw new RuntimeException("Capacidade maior que a disponível para a sala!");
+        }
+
+        if (room.getStatus() == RoomStatus.INATIVA) {
+            throw new RuntimeException("A sala está inativa no momento!");
+        }
+
+
+        updatedReservation.setBeginDate(requestDto.beginDate());
+        updatedReservation.setEndDate(requestDto.endDate());
+        updatedReservation.setRoom(room);
+        updatedReservation.setUser(user);
+        updatedReservation.setNumberOfPeople(requestDto.numberOfPeople());
 
         return repository.save(updatedReservation);
     }
