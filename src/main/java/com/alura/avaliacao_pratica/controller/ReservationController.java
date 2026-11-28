@@ -19,12 +19,8 @@ public class ReservationController {
     }
 
     @PostMapping
-    public ResponseEntity<?> save(@RequestBody ReservationRequestDto requestDto) {
-        try{
-            return ResponseEntity.ok(service.save(requestDto));
-        }catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+    public ResponseEntity<Reservation> save(@RequestBody ReservationRequestDto requestDto) {
+        return ResponseEntity.ok(service.save(requestDto));
     }
 
     @GetMapping

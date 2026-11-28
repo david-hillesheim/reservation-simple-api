@@ -1,6 +1,8 @@
 package com.alura.avaliacao_pratica.service;
 
 import com.alura.avaliacao_pratica.dto.ReservationRequestDto;
+import com.alura.avaliacao_pratica.exception.NotFoundException;
+import com.alura.avaliacao_pratica.exception.ReservationException;
 import com.alura.avaliacao_pratica.model.Reservation;
 import com.alura.avaliacao_pratica.model.Room;
 import com.alura.avaliacao_pratica.model.User;
@@ -29,12 +31,12 @@ public class ReservationService {
 
     public boolean isValidDates(LocalDateTime beginDate, LocalDateTime endDate, Room room) {
         List<Reservation> invalidDates = room.getReservations().stream()
-                .filter(r -> validateDate(beginDate, endDate, r.getBeginDate(), r.getEndDate()))
+                .filter(r -> hasOverlap(beginDate, endDate, r.getBeginDate(), r.getEndDate()))
                 .toList();
         return invalidDates.isEmpty();
     }
 
-    public boolean validateDate(
+    public boolean hasOverlap(
             LocalDateTime beginA,
             LocalDateTime endA,
             LocalDateTime beginB,
@@ -51,23 +53,23 @@ public class ReservationService {
 
     public Reservation save(ReservationRequestDto requestDto) {
         Room room = roomRepository.findById(requestDto.roomId())
-                .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + requestDto.roomId()));
+                .orElseThrow(() -> new NotFoundException("Nenhuma sala encontrada para o id: " + requestDto.roomId()));
         User user = userRepository.findById(requestDto.userId())
-                .orElseThrow(() -> new RuntimeException("Nenhum usuário encontrado para o id: " + requestDto.roomId()));
+                .orElseThrow(() -> new NotFoundException("Nenhum usuário encontrado para o id: " + requestDto.roomId()));
 
         if (
                 !isValidDates(requestDto.beginDate(), requestDto.endDate(), room) ||
                         !isValidDateInterval(requestDto.beginDate(), requestDto.endDate())
         ) {
-            throw new RuntimeException("Datas inválidas!");
+            throw new ReservationException("Datas inválidas!");
         }
 
         if (requestDto.numberOfPeople() > room.getCapacity()) {
-            throw new RuntimeException("Capacidade maior que a disponível para a sala!");
+            throw new ReservationException("Capacidade maior que a disponível para a sala!");
         }
 
         if (room.getStatus() == RoomStatus.INATIVA) {
-            throw new RuntimeException("A sala está inativa no momento!");
+            throw new ReservationException("A sala está inativa no momento!");
         }
         return repository.save(new Reservation(
                 requestDto.beginDate(),
@@ -84,18 +86,18 @@ public class ReservationService {
 
     public Reservation findById(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Nenhuma reserva encontrada para o id: " + id));
+                .orElseThrow(() -> new NotFoundException("Nenhuma reserva encontrada para o id: " + id));
     }
 
     public Reservation update(Long id, ReservationRequestDto requestDto) {
         Reservation updatedReservation = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Nenhuma reserva encontrada para o id: " + id));
+                .orElseThrow(() -> new NotFoundException("Nenhuma reserva encontrada para o id: " + id));
 
         Room room = roomRepository.findById(requestDto.roomId())
-                .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + requestDto.roomId()));
+                .orElseThrow(() -> new NotFoundException("Nenhuma sala encontrada para o id: " + requestDto.roomId()));
 
         User user = userRepository.findById(requestDto.userId())
-                .orElseThrow(() -> new RuntimeException("Nenhum usuário encontrado para o id: " + requestDto.roomId()));
+                .orElseThrow(() -> new NotFoundException("Nenhum usuário encontrado para o id: " + requestDto.roomId()));
 
         if (
                 !isValidDates(requestDto.beginDate(), requestDto.endDate(), room) ||
