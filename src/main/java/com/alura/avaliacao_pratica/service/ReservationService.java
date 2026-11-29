@@ -1,6 +1,7 @@
 package com.alura.avaliacao_pratica.service;
 
 import com.alura.avaliacao_pratica.dto.ReservationRequestDto;
+import com.alura.avaliacao_pratica.dto.ReservationResponseDto;
 import com.alura.avaliacao_pratica.exception.NotFoundException;
 import com.alura.avaliacao_pratica.exception.ReservationException;
 import com.alura.avaliacao_pratica.model.Reservation;
@@ -46,12 +47,13 @@ public class ReservationService {
     }
 
     public boolean isValidDateInterval(LocalDateTime beginDate, LocalDateTime endDate) {
-        return (!beginDate.toLocalDate().equals(endDate.toLocalDate())) ||
-                (beginDate.toLocalTime().isAfter(LocalTime.of(8, 0)) &&
-                        endDate.toLocalTime().isBefore(LocalTime.of(22, 0)));
+        return  beginDate.isBefore(endDate) &&
+                beginDate.toLocalDate().equals(endDate.toLocalDate()) &&
+                !beginDate.toLocalTime().isBefore(LocalTime.of(8, 0)) &&
+                !endDate.toLocalTime().isAfter(LocalTime.of(22, 0));
     }
 
-    public Reservation save(ReservationRequestDto requestDto) {
+    public ReservationResponseDto save(ReservationRequestDto requestDto) {
         Room room = roomRepository.findById(requestDto.roomId())
                 .orElseThrow(() -> new NotFoundException("Nenhuma sala encontrada para o id: " + requestDto.roomId()));
         User user = userRepository.findById(requestDto.userId())
@@ -71,25 +73,41 @@ public class ReservationService {
         if (room.getStatus() == RoomStatus.INATIVA) {
             throw new ReservationException("A sala está inativa no momento!");
         }
-        return repository.save(new Reservation(
+        repository.save(new Reservation(
                 requestDto.beginDate(),
                 requestDto.endDate(),
                 user,
                 room,
                 requestDto.numberOfPeople()
         ));
+        return new ReservationResponseDto(
+                requestDto.beginDate(),
+                requestDto.endDate(),
+                requestDto.numberOfPeople()
+        );
     }
 
-    public List<Reservation> findAll() {
-        return repository.findAll();
+    public List<ReservationResponseDto> findAll() {
+        return repository.findAll().stream()
+                .map(r -> new ReservationResponseDto(
+                        r.getBeginDate(),
+                        r.getEndDate(),
+                        r.getNumberOfPeople()
+                )).toList();
     }
 
-    public Reservation findById(Long id) {
-        return repository.findById(id)
+    public ReservationResponseDto findById(Long id) {
+        Reservation reservation = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Nenhuma reserva encontrada para o id: " + id));
+
+        return new ReservationResponseDto(
+                reservation.getBeginDate(),
+                reservation.getEndDate(),
+                reservation.getNumberOfPeople()
+        );
     }
 
-    public Reservation update(Long id, ReservationRequestDto requestDto) {
+    public ReservationResponseDto update(Long id, ReservationRequestDto requestDto) {
         Reservation updatedReservation = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Nenhuma reserva encontrada para o id: " + id));
 
@@ -121,7 +139,13 @@ public class ReservationService {
         updatedReservation.setUser(user);
         updatedReservation.setNumberOfPeople(requestDto.numberOfPeople());
 
-        return repository.save(updatedReservation);
+        repository.save(updatedReservation);
+
+        return new ReservationResponseDto(
+                updatedReservation.getBeginDate(),
+                updatedReservation.getEndDate(),
+                updatedReservation.getNumberOfPeople()
+        );
     }
 
     public void deleteById(Long id) {

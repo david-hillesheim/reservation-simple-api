@@ -1,7 +1,7 @@
 package com.alura.avaliacao_pratica.controller;
 
 import com.alura.avaliacao_pratica.dto.ReservationRequestDto;
-import com.alura.avaliacao_pratica.model.Reservation;
+import com.alura.avaliacao_pratica.dto.ReservationResponseDto;
 import com.alura.avaliacao_pratica.service.ReservationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,21 +19,27 @@ public class ReservationController {
     }
 
     @PostMapping
-    public ResponseEntity<Reservation> save(@RequestBody ReservationRequestDto requestDto) {
+    public ResponseEntity<ReservationResponseDto> save(@RequestBody ReservationRequestDto requestDto) {
         return ResponseEntity.ok(service.save(requestDto));
     }
 
     @GetMapping
-    public ResponseEntity<List<Reservation>> findAll() {
+    public ResponseEntity<List<ReservationResponseDto>> findAll() {
         return ResponseEntity.ok(service.findAll());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> findById(Long id) {
-        try{
+    public ResponseEntity<ReservationResponseDto> findById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.findById(id));
+    }
 
-        }catch (RuntimeException ex) {
-            // Trabalhar melhor com as excecoes na proxima sessao
-        }
+    @PutMapping("/{id}")
+    public ResponseEntity<ReservationResponseDto> update(@PathVariable Long id, @RequestBody ReservationRequestDto requestDto) {
+        return ResponseEntity.ok(service.update(id, requestDto));
+    }
+
+    @DeleteMapping("/{id}")
+    public void deleteById(@PathVariable Long id) {
+        service.deleteById(id);
     }
 }
