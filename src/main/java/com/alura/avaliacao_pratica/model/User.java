@@ -1,10 +1,13 @@
 package com.alura.avaliacao_pratica.model;
 
+import com.alura.avaliacao_pratica.dto.user.UserRequestDto;
 import jakarta.persistence.*;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@Table(name = "users")
 public class User {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -15,12 +18,11 @@ public class User {
     private String email;
 
     @OneToMany(mappedBy = "user")
-    private List<Reservation> reservations;
+    private List<Reservation> reservations = new ArrayList<>();
 
-    public User(String name, String email, List<Reservation> reservations) {
-        this.name = name;
-        this.email = email;
-        this.reservations = reservations;
+    public User(UserRequestDto requestDto) {
+        this.name = requestDto.name();
+        this.email = requestDto.email();
     }
 
     public User() {

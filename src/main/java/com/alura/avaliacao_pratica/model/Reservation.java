@@ -1,11 +1,8 @@
 package com.alura.avaliacao_pratica.model;
 
-import com.alura.avaliacao_pratica.model.enums.RoomStatus;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.util.List;
 
 @Entity
 public class Reservation {

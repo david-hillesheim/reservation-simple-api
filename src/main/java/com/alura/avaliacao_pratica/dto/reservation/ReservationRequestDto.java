@@ -1,4 +1,4 @@
-package com.alura.avaliacao_pratica.dto;
+package com.alura.avaliacao_pratica.dto.reservation;
 
 import java.time.LocalDateTime;
 

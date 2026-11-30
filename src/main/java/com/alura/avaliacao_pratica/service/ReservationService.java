@@ -1,7 +1,7 @@
 package com.alura.avaliacao_pratica.service;
 
-import com.alura.avaliacao_pratica.dto.ReservationRequestDto;
-import com.alura.avaliacao_pratica.dto.ReservationResponseDto;
+import com.alura.avaliacao_pratica.dto.reservation.ReservationRequestDto;
+import com.alura.avaliacao_pratica.dto.reservation.ReservationResponseDto;
 import com.alura.avaliacao_pratica.exception.NotFoundException;
 import com.alura.avaliacao_pratica.exception.ReservationException;
 import com.alura.avaliacao_pratica.model.Reservation;

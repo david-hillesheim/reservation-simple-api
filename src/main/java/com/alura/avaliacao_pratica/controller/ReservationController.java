@@ -1,7 +1,7 @@
 package com.alura.avaliacao_pratica.controller;
 
-import com.alura.avaliacao_pratica.dto.ReservationRequestDto;
-import com.alura.avaliacao_pratica.dto.ReservationResponseDto;
+import com.alura.avaliacao_pratica.dto.reservation.ReservationRequestDto;
+import com.alura.avaliacao_pratica.dto.reservation.ReservationResponseDto;
 import com.alura.avaliacao_pratica.service.ReservationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

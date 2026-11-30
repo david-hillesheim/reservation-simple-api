@@ -1,8 +1,10 @@
 package com.alura.avaliacao_pratica.model;
 
+import com.alura.avaliacao_pratica.dto.room.RoomRequestDto;
 import com.alura.avaliacao_pratica.model.enums.RoomStatus;
 import jakarta.persistence.*;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -18,12 +20,11 @@ public class Room {
     private RoomStatus status;
 
     @OneToMany(mappedBy = "room")
-    private List<Reservation> reservations;
+    private List<Reservation> reservations = new ArrayList<>();
 
-    public Room(String name, Integer capacity, List<Reservation> reservations, RoomStatus status) {
-        this.name = name;
-        this.capacity = capacity;
-        this.reservations = reservations;
+    public Room(RoomRequestDto requestDto) {
+        this.name = requestDto.name();
+        this.capacity = requestDto.capacity();
         this.status = RoomStatus.ATIVA;
     }
 

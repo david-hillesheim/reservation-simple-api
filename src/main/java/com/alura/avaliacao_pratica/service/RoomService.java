@@ -1,5 +1,7 @@
 package com.alura.avaliacao_pratica.service;
 
+import com.alura.avaliacao_pratica.dto.room.RoomRequestDto;
+import com.alura.avaliacao_pratica.dto.room.RoomResponseDto;
 import com.alura.avaliacao_pratica.model.Room;
 import com.alura.avaliacao_pratica.repository.RoomRepository;
 import org.springframework.stereotype.Service;
@@ -14,29 +16,55 @@ public class RoomService {
         this.repository = repository;
     }
 
-    public Room save(Room room) {
-        return repository.save(room);
+    public RoomResponseDto save(RoomRequestDto requestDto) {
+        Room room = repository.save(new Room(requestDto));
+
+        return new RoomResponseDto(
+                room.getId(),
+                room.getName(),
+                room.getCapacity(),
+                room.getStatus()
+        );
     }
 
-    public List<Room> findAll() {
-        return repository.findAll();
+    public List<RoomResponseDto> findAll() {
+        return repository.findAll().stream()
+                .map(r -> new RoomResponseDto(
+                        r.getId(),
+                        r.getName(),
+                        r.getCapacity(),
+                        r.getStatus()
+                )).toList();
     }
 
-    public Room findById(Long id) {
-        return repository.findById(id)
+    public RoomResponseDto findById(Long id) {
+        Room room = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + id));
+
+        return new RoomResponseDto(
+                room.getId(),
+                room.getName(),
+                room.getCapacity(),
+                room.getStatus()
+        );
     }
 
-    public Room update(Long id, Room room) {
+    public RoomResponseDto update(Long id, RoomRequestDto requestDto) {
         Room updatedRoom = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + id));
 
-        updatedRoom.setCapacity(room.getCapacity());
-        updatedRoom.setName(room.getName());
-        updatedRoom.setReservations(room.getReservations());
-        updatedRoom.setStatus(room.getStatus());
+        updatedRoom.setCapacity(requestDto.capacity());
+        updatedRoom.setName(requestDto.name());
+        updatedRoom.setStatus(requestDto.status());
 
-        return repository.save(updatedRoom);
+        updatedRoom = repository.save(updatedRoom);
+
+        return new RoomResponseDto(
+                updatedRoom.getId(),
+                updatedRoom.getName(),
+                updatedRoom.getCapacity(),
+                updatedRoom.getStatus()
+        );
     }
 
     public void deleteById(Long id) {
