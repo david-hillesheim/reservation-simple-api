@@ -2,6 +2,7 @@ package com.alura.avaliacao_pratica.service;
 
 import com.alura.avaliacao_pratica.dto.user.UserRequestDto;
 import com.alura.avaliacao_pratica.dto.user.UserResponseDto;
+import com.alura.avaliacao_pratica.exception.NotFoundException;
 import com.alura.avaliacao_pratica.model.User;
 import com.alura.avaliacao_pratica.repository.UserRepository;
 import org.springframework.stereotype.Service;
@@ -29,14 +30,14 @@ public class UserService {
 
     public UserResponseDto findById(Long id) {
         User user = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Nenhum usuário encontrado para o id: " + id));
+                .orElseThrow(() -> new NotFoundException("Nenhum usuário encontrado para o id: " + id));
 
         return new UserResponseDto(user);
     }
 
     public UserResponseDto update(Long id, UserRequestDto requestDto) {
         User updatedUser = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Nenhum usuário encontrado para o id: " + id));
+                .orElseThrow(() -> new NotFoundException("Nenhum usuário encontrado para o id: " + id));
 
         updatedUser.setName(requestDto.name());
         updatedUser.setEmail(requestDto.email());

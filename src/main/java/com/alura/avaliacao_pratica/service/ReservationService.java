@@ -110,8 +110,11 @@ public class ReservationService {
                 .orElseThrow(() -> new NotFoundException("Nenhum usuário encontrado para o id: " + requestDto.roomId()));
 
         if (
-                !isValidDates(requestDto.beginDate(), requestDto.endDate(), room) ||
-                        !isValidDateInterval(requestDto.beginDate(), requestDto.endDate())
+                (!isValidDates(requestDto.beginDate(), requestDto.endDate(), room) ||
+                        !isValidDateInterval(requestDto.beginDate(), requestDto.endDate()))
+                        &&
+                        (!requestDto.beginDate().equals(updatedReservation.getBeginDate()) ||
+                                !requestDto.endDate().equals(updatedReservation.getEndDate()))
         ) {
             throw new ReservationException("Datas inválidas!");
         }

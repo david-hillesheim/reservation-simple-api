@@ -2,6 +2,7 @@ package com.alura.avaliacao_pratica.service;
 
 import com.alura.avaliacao_pratica.dto.room.RoomRequestDto;
 import com.alura.avaliacao_pratica.dto.room.RoomResponseDto;
+import com.alura.avaliacao_pratica.exception.NotFoundException;
 import com.alura.avaliacao_pratica.model.Room;
 import com.alura.avaliacao_pratica.model.enums.RoomStatus;
 import com.alura.avaliacao_pratica.repository.RoomRepository;
@@ -31,14 +32,14 @@ public class RoomService {
 
     public RoomResponseDto findById(Long id) {
         Room room = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + id));
+                .orElseThrow(() -> new NotFoundException("Nenhuma sala encontrada para o id: " + id));
 
         return new RoomResponseDto(room);
     }
 
     public RoomResponseDto update(Long id, RoomRequestDto requestDto) {
         Room updatedRoom = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + id));
+                .orElseThrow(() -> new NotFoundException("Nenhuma sala encontrada para o id: " + id));
 
         updatedRoom.setCapacity(requestDto.capacity());
         updatedRoom.setName(requestDto.name());
@@ -55,18 +56,22 @@ public class RoomService {
 
     public ResponseEntity<RoomResponseDto> deactivateRoom(Long id) {
         Room room = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + id));
+                .orElseThrow(() -> new NotFoundException("Nenhuma sala encontrada para o id: " + id));
 
         room.deactivateRoom();
+
+        repository.save(room);
 
         return ResponseEntity.ok().body(new RoomResponseDto(room));
     }
 
     public ResponseEntity<RoomResponseDto> activateRoom(Long id) {
         Room room = repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + id));
+                .orElseThrow(() -> new NotFoundException("Nenhuma sala encontrada para o id: " + id));
 
         room.activateRoom();
+
+        repository.save(room);
 
         return ResponseEntity.ok().body(new RoomResponseDto(room));
     }
