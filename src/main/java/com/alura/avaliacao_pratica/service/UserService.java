@@ -19,31 +19,19 @@ public class UserService {
     public UserResponseDto save(UserRequestDto requestDto) {
          User user = repository.save(new User(requestDto));
 
-         return new UserResponseDto(
-                 user.getId(),
-                 user.getName(),
-                 user.getEmail()
-         );
+         return new UserResponseDto(user);
     }
 
     public List<UserResponseDto> findAll() {
         return repository.findAll().stream()
-                .map(u -> new UserResponseDto(
-                        u.getId(),
-                        u.getName(),
-                        u.getEmail()
-                )).toList();
+                .map(UserResponseDto::new).toList();
     }
 
     public UserResponseDto findById(Long id) {
         User user = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Nenhum usuário encontrado para o id: " + id));
 
-        return new UserResponseDto(
-                user.getId(),
-                user.getName(),
-                user.getEmail()
-        );
+        return new UserResponseDto(user);
     }
 
     public UserResponseDto update(Long id, UserRequestDto requestDto) {
@@ -55,11 +43,7 @@ public class UserService {
 
         updatedUser = repository.save(updatedUser);
 
-        return new UserResponseDto(
-                updatedUser.getId(),
-                updatedUser.getName(),
-                updatedUser.getEmail()
-        );
+        return new UserResponseDto(updatedUser);
     }
 
     public void deleteById(Long id) {

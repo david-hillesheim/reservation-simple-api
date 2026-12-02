@@ -3,7 +3,9 @@ package com.alura.avaliacao_pratica.service;
 import com.alura.avaliacao_pratica.dto.room.RoomRequestDto;
 import com.alura.avaliacao_pratica.dto.room.RoomResponseDto;
 import com.alura.avaliacao_pratica.model.Room;
+import com.alura.avaliacao_pratica.model.enums.RoomStatus;
 import com.alura.avaliacao_pratica.repository.RoomRepository;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,36 +19,21 @@ public class RoomService {
     }
 
     public RoomResponseDto save(RoomRequestDto requestDto) {
-        Room room = repository.save(new Room(requestDto));
+        Room room = repository.save(new Room(requestDto, RoomStatus.ATIVA));
 
-        return new RoomResponseDto(
-                room.getId(),
-                room.getName(),
-                room.getCapacity(),
-                room.getStatus()
-        );
+        return new RoomResponseDto(room);
     }
 
     public List<RoomResponseDto> findAll() {
         return repository.findAll().stream()
-                .map(r -> new RoomResponseDto(
-                        r.getId(),
-                        r.getName(),
-                        r.getCapacity(),
-                        r.getStatus()
-                )).toList();
+                .map(RoomResponseDto::new).toList();
     }
 
     public RoomResponseDto findById(Long id) {
         Room room = repository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + id));
 
-        return new RoomResponseDto(
-                room.getId(),
-                room.getName(),
-                room.getCapacity(),
-                room.getStatus()
-        );
+        return new RoomResponseDto(room);
     }
 
     public RoomResponseDto update(Long id, RoomRequestDto requestDto) {
@@ -59,15 +46,28 @@ public class RoomService {
 
         updatedRoom = repository.save(updatedRoom);
 
-        return new RoomResponseDto(
-                updatedRoom.getId(),
-                updatedRoom.getName(),
-                updatedRoom.getCapacity(),
-                updatedRoom.getStatus()
-        );
+        return new RoomResponseDto(updatedRoom);
     }
 
     public void deleteById(Long id) {
         repository.deleteById(id);
+    }
+
+    public ResponseEntity<RoomResponseDto> deactivateRoom(Long id) {
+        Room room = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + id));
+
+        room.deactivateRoom();
+
+        return ResponseEntity.ok().body(new RoomResponseDto(room));
+    }
+
+    public ResponseEntity<RoomResponseDto> activateRoom(Long id) {
+        Room room = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Nenhuma sala encontrada para o id: " + id));
+
+        room.activateRoom();
+
+        return ResponseEntity.ok().body(new RoomResponseDto(room));
     }
 }

@@ -42,4 +42,9 @@ public class ReservationController {
     public void deleteById(@PathVariable Long id) {
         service.deleteById(id);
     }
+
+    @PatchMapping("/{id}/cancel")
+    public ResponseEntity<ReservationResponseDto> cancelReservation(@PathVariable Long id) {
+        return service.cancelReservation(id);
+    }
 }

@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
     @ExceptionHandler(ReservationException.class)
     public ResponseEntity<ResponseError> reservationException(ReservationException ex) {
         ResponseError response = new ResponseError(
@@ -28,6 +29,19 @@ public class GlobalExceptionHandler {
                 ex.getMessage(),
                 LocalDateTime.now()
         );
+        return ResponseEntity
+                .status(response.httpStatus())
+                .body(response);
+    }
+
+    @ExceptionHandler(StatusException.class)
+    public ResponseEntity<ResponseError> statusException(StatusException ex) {
+        ResponseError response = new ResponseError(
+                HttpStatus.BAD_REQUEST,
+                ex.getMessage(),
+                LocalDateTime.now()
+        );
+
         return ResponseEntity
                 .status(response.httpStatus())
                 .body(response);

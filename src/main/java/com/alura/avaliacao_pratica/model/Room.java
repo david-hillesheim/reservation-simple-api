@@ -1,6 +1,7 @@
 package com.alura.avaliacao_pratica.model;
 
 import com.alura.avaliacao_pratica.dto.room.RoomRequestDto;
+import com.alura.avaliacao_pratica.exception.StatusException;
 import com.alura.avaliacao_pratica.model.enums.RoomStatus;
 import jakarta.persistence.*;
 
@@ -22,13 +23,27 @@ public class Room {
     @OneToMany(mappedBy = "room")
     private List<Reservation> reservations = new ArrayList<>();
 
-    public Room(RoomRequestDto requestDto) {
+    public Room(RoomRequestDto requestDto, RoomStatus status) {
         this.name = requestDto.name();
         this.capacity = requestDto.capacity();
-        this.status = RoomStatus.ATIVA;
+        this.status = status;
     }
 
     public Room() {
+    }
+
+    public void deactivateRoom() {
+        if (this.status == RoomStatus.INATIVA){
+            throw new StatusException("Não é possível desativar uma sala que já está desativada!");
+        }
+        this.status = RoomStatus.INATIVA;
+    }
+
+    public void activateRoom() {
+        if (this.status == RoomStatus.ATIVA){
+            throw new StatusException("Não é possível ativar uma sala que já está ativada!");
+        }
+        this.status = RoomStatus.ATIVA;
     }
 
     public Long getId() {

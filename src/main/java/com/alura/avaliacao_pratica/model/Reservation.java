@@ -1,5 +1,8 @@
 package com.alura.avaliacao_pratica.model;
 
+import com.alura.avaliacao_pratica.exception.ReservationException;
+import com.alura.avaliacao_pratica.exception.StatusException;
+import com.alura.avaliacao_pratica.model.enums.ReservationStatus;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
@@ -16,6 +19,8 @@ public class Reservation {
 
     private Integer numberOfPeople;
 
+    private ReservationStatus status;
+
     @ManyToOne
     @JoinColumn(name = "user_id")
     private User user;
@@ -24,15 +29,24 @@ public class Reservation {
     @JoinColumn(name = "room_id")
     private Room room;
 
-    public Reservation(LocalDateTime beginDate, LocalDateTime endDate, User user, Room room, Integer numberOfPeople) {
+    public Reservation(LocalDateTime beginDate, LocalDateTime endDate, User user, Room room, Integer numberOfPeople, ReservationStatus status) {
         this.beginDate = beginDate;
         this.endDate = endDate;
         this.user = user;
         this.room = room;
         this.numberOfPeople = numberOfPeople;
+        this.status = status;
     }
 
     public Reservation() {
+    }
+
+    public void cancelReservation() {
+        if (this.status == ReservationStatus.CANCELADA) {
+            throw new StatusException("Não é possível cancelar uma reserva que já está cancelada!");
+        }
+
+        this.status = ReservationStatus.CANCELADA;
     }
 
     public Long getId() {
@@ -77,5 +91,9 @@ public class Reservation {
 
     public void setNumberOfPeople(Integer numberOfPeople) {
         this.numberOfPeople = numberOfPeople;
+    }
+
+    public ReservationStatus getStatus() {
+        return status;
     }
 }
