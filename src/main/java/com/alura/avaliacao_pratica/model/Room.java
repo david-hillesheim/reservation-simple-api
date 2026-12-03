@@ -33,17 +33,17 @@ public class Room {
     }
 
     public void deactivateRoom() {
-        if (this.status == RoomStatus.INATIVA){
+        if (this.status == RoomStatus.INACTIVE){
             throw new StatusException("Não é possível desativar uma sala que já está desativada!");
         }
-        this.status = RoomStatus.INATIVA;
+        this.status = RoomStatus.INACTIVE;
     }
 
     public void activateRoom() {
-        if (this.status == RoomStatus.ATIVA){
+        if (this.status == RoomStatus.ACTIVE){
             throw new StatusException("Não é possível ativar uma sala que já está ativada!");
         }
-        this.status = RoomStatus.ATIVA;
+        this.status = RoomStatus.ACTIVE;
     }
 
     public Long getId() {

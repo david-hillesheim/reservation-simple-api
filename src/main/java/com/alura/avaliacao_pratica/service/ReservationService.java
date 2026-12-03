@@ -34,7 +34,7 @@ public class ReservationService {
 
     public boolean isValidDates(LocalDateTime beginDate, LocalDateTime endDate, Room room) {
         List<Reservation> invalidDates = room.getReservations().stream()
-                .filter(r -> r.getStatus().equals(ReservationStatus.ATIVA))
+                .filter(r -> r.getStatus().equals(ReservationStatus.ACTIVE))
                 .filter(r -> hasOverlap(beginDate, endDate, r.getBeginDate(), r.getEndDate()))
                 .toList();
         return invalidDates.isEmpty();
@@ -73,7 +73,7 @@ public class ReservationService {
             throw new ReservationException("Capacidade maior que a disponível para a sala!");
         }
 
-        if (room.getStatus() == RoomStatus.INATIVA) {
+        if (room.getStatus() == RoomStatus.INACTIVE) {
             throw new ReservationException("A sala está inativa no momento!");
         }
         Reservation reservation = repository.save(new Reservation(
@@ -82,7 +82,7 @@ public class ReservationService {
                 user,
                 room,
                 requestDto.numberOfPeople(),
-                ReservationStatus.ATIVA
+                ReservationStatus.ACTIVE
         ));
         return new ReservationResponseDto(reservation);
     }
@@ -123,7 +123,7 @@ public class ReservationService {
             throw new ReservationException("Capacidade maior que a disponível para a sala!");
         }
 
-        if (room.getStatus() == RoomStatus.INATIVA) {
+        if (room.getStatus() == RoomStatus.INACTIVE) {
             throw new ReservationException("A sala está inativa no momento!");
         }
 

@@ -20,7 +20,7 @@ public class RoomService {
     }
 
     public RoomResponseDto save(RoomRequestDto requestDto) {
-        Room room = repository.save(new Room(requestDto, RoomStatus.ATIVA));
+        Room room = repository.save(new Room(requestDto, RoomStatus.ACTIVE));
 
         return new RoomResponseDto(room);
     }
@@ -43,7 +43,6 @@ public class RoomService {
 
         updatedRoom.setCapacity(requestDto.capacity());
         updatedRoom.setName(requestDto.name());
-        updatedRoom.setStatus(requestDto.status());
 
         updatedRoom = repository.save(updatedRoom);
 

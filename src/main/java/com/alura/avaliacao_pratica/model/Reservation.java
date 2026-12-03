@@ -42,11 +42,11 @@ public class Reservation {
     }
 
     public void cancelReservation() {
-        if (this.status == ReservationStatus.CANCELADA) {
+        if (this.status == ReservationStatus.CANCELED) {
             throw new StatusException("Não é possível cancelar uma reserva que já está cancelada!");
         }
 
-        this.status = ReservationStatus.CANCELADA;
+        this.status = ReservationStatus.CANCELED;
     }
 
     public Long getId() {
