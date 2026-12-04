@@ -38,6 +38,16 @@ public class Reservation {
         this.status = status;
     }
 
+    public Reservation(Long id, LocalDateTime beginDate, LocalDateTime endDate, User user, Room room, Integer numberOfPeople, ReservationStatus status) {
+        this.id = id;
+        this.beginDate = beginDate;
+        this.endDate = endDate;
+        this.user = user;
+        this.room = room;
+        this.numberOfPeople = numberOfPeople;
+        this.status = status;
+    }
+
     public Reservation() {
     }
 
@@ -51,6 +61,10 @@ public class Reservation {
 
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public LocalDateTime getBeginDate() {

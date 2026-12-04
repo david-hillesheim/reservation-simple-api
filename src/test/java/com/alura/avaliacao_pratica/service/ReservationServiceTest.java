@@ -2,6 +2,7 @@ package com.alura.avaliacao_pratica.service;
 
 import com.alura.avaliacao_pratica.dto.reservation.ReservationRequestDto;
 import com.alura.avaliacao_pratica.dto.room.RoomRequestDto;
+import com.alura.avaliacao_pratica.dto.user.UserRequestDto;
 import com.alura.avaliacao_pratica.exception.ReservationException;
 import com.alura.avaliacao_pratica.model.Reservation;
 import com.alura.avaliacao_pratica.model.Room;
@@ -23,15 +24,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
 //  - reserva válida é salva; ---- FEITO
 //  - datas iguais, ou início depois do fim, são rejeitadas; ---- FEITO
-//  - fora do horário de 8h às 22h é rejeitada;
-//  - sobreposição com reserva ativa é rejeitada;
+//  - fora do horário de 8h às 22h é rejeitada; ---- FEITO
+//  - sobreposição com reserva ativa é rejeitada; ---- FEITO
 //  - sobreposição com reserva cancelada é permitida;
 //  - capacidade excedida e sala inativa lançam exceção.
 
@@ -125,5 +126,52 @@ public class ReservationServiceTest {
         );
     }
 
+    // Testa se qualquer horário que comece ou termine no intervalo das 22h - 8h é lançado a exceção
+    @Test
+    void shouldThrowExceptionForInvalidDateInterval() {
+        LocalDateTime begin1 = LocalDateTime.of(2026, 12, 4, 21, 0);
+        LocalDateTime begin2 = LocalDateTime.of(2026, 12, 4, 21, 0);
+        LocalDateTime begin3 = LocalDateTime.of(2026, 12, 5, 7, 59);
 
+        LocalDateTime end1 = LocalDateTime.of(2026, 12, 4, 23, 0);
+        LocalDateTime end2 = LocalDateTime.of(2026, 12, 5, 22, 1);
+        LocalDateTime end3 = LocalDateTime.of(2026, 12, 5, 9, 0);
+
+        given(roomRepository.findById(1L)).willReturn(Optional.of(room));
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+
+        assertThrows(
+                ReservationException.class,
+                () -> reservationService.save(new ReservationRequestDto(begin1, end1, 1L, 1L, 2))
+        );
+
+        assertThrows(
+                ReservationException.class,
+                () -> reservationService.save(new ReservationRequestDto(begin2, end2, 1L, 1L, 2))
+        );
+
+        assertThrows(
+                ReservationException.class,
+                () -> reservationService.save(new ReservationRequestDto(begin3, end3, 1L, 1L, 2))
+        );
+    }
+
+    @Test
+    void shouldAllowOverlapForCanceledReservation() {
+        LocalDateTime begin = LocalDateTime.of(2026, 11, 30, 12, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 11, 30, 14, 0);
+
+        Room roomObject = new Room(new RoomRequestDto("Sala-01", 10), RoomStatus.ACTIVE);
+        Reservation reservation1 = new Reservation(begin, end, user, roomObject, 8, ReservationStatus.CANCELED);
+        roomObject.getReservations().add(reservation1);
+
+        given(roomRepository.findById(1L)).willReturn(Optional.of(roomObject));
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+        given(reservationRepository.save(any(Reservation.class)))
+                .willAnswer(invocation -> invocation.getArgument(0));
+
+        assertDoesNotThrow(
+                () -> reservationService.save(new ReservationRequestDto(begin, end, 1L, 1L, 8))
+        );
+    }
 }
