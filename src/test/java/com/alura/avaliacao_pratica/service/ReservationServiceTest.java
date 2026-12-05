@@ -29,14 +29,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
-//  - reserva válida é salva; ---- FEITO
-//  - datas iguais, ou início depois do fim, são rejeitadas; ---- FEITO
-//  - fora do horário de 8h às 22h é rejeitada; ---- FEITO
-//  - sobreposição com reserva ativa é rejeitada; ---- FEITO
-//  - sobreposição com reserva cancelada é permitida;
-//  - capacidade excedida e sala inativa lançam exceção.
-
-
 @SpringBootTest
 @ExtendWith(MockitoExtension.class)
 public class ReservationServiceTest {
@@ -172,6 +164,48 @@ public class ReservationServiceTest {
 
         assertDoesNotThrow(
                 () -> reservationService.save(new ReservationRequestDto(begin, end, 1L, 1L, 8))
+        );
+    }
+
+    @Test
+    void shouldThrowExceptionForExceededCapacity() {
+        LocalDateTime begin = LocalDateTime.of(2026, 11, 30, 12, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 11, 30, 14, 0);
+
+        Room activedRoom = new Room(new RoomRequestDto("Sala-01", 10), RoomStatus.ACTIVE);
+
+        given(roomRepository.findById(1L)).willReturn(Optional.of(activedRoom));
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+
+        ReservationException ex = assertThrows(
+                ReservationException.class,
+                () -> reservationService.save(new ReservationRequestDto(begin, end, 1L, 1L, 11))
+        );
+
+        assertEquals(
+                "Capacidade maior que a disponível para a sala!",
+                ex.getMessage()
+        );
+    }
+
+    @Test
+    void shouldThrowExceptionForInactiveRoom() {
+        LocalDateTime begin = LocalDateTime.of(2026, 11, 30, 12, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 11, 30, 14, 0);
+
+        Room inactivedRoom = new Room(new RoomRequestDto("Sala-02", 12), RoomStatus.INACTIVE);
+
+        given(roomRepository.findById(1L)).willReturn(Optional.of(inactivedRoom));
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+
+        ReservationException ex = assertThrows(
+                ReservationException.class,
+                () -> reservationService.save(new ReservationRequestDto(begin, end, 1L, 1L, 11))
+        );
+
+        assertEquals(
+                "A sala está inativa no momento!",
+                ex.getMessage()
         );
     }
 }

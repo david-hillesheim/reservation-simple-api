@@ -75,3 +75,4 @@ public class RoomService {
         return ResponseEntity.ok().body(new RoomResponseDto(room));
     }
 }
+
