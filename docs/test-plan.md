@@ -35,11 +35,3 @@ Pode pular `findAll` e `deleteById`, porque só repassam para o repository.
 | `Room` | `activateRoom` em sala já ativa lança `StatusException` |
 | `Reservation` | `cancelReservation` em reserva ativa muda para `CANCELED` |
 | `Reservation` | `cancelReservation` em reserva já cancelada lança `StatusException` |
-
-## Dicas rápidas
-
-- Mock só as dependências (repositories). Entidades e DTOs são objetos reais.
-- Stub do `save` quando o objeto é criado dentro do service: `given(repository.save(any(Room.class))).willAnswer(inv -> inv.getArgument(0));`
-- Para conferir o que foi salvo, use `ArgumentCaptor`.
-- Configure só os `given` que o fluxo do teste realmente usa, senão o `MockitoExtension` lança `UnnecessaryStubbingException`.
-- Nomes de teste no padrão `shouldXWhenY`.

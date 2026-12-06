@@ -1,6 +1,7 @@
 package com.alura.avaliacao_pratica.service;
 
 import com.alura.avaliacao_pratica.dto.reservation.ReservationRequestDto;
+import com.alura.avaliacao_pratica.dto.reservation.ReservationResponseDto;
 import com.alura.avaliacao_pratica.dto.room.RoomRequestDto;
 import com.alura.avaliacao_pratica.dto.user.UserRequestDto;
 import com.alura.avaliacao_pratica.exception.ReservationException;
@@ -56,19 +57,28 @@ public class ReservationServiceTest {
 
     @Test
     void shouldSaveReservationForValidReservation() {
-        LocalDateTime begin = LocalDateTime.now();
-        LocalDateTime end = LocalDateTime.now().plusHours(2);
+        LocalDateTime begin = LocalDateTime.of(2026, 11, 30, 12, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 11, 30, 14, 0);
 
-        Reservation reservation = new Reservation(begin, end, user, room, 8, ReservationStatus.ACTIVE);
+        ReservationRequestDto reservationRequestDto = new ReservationRequestDto(begin, end, 1L, 1L, 10);
+        Room roomObject = new Room(new RoomRequestDto("Sala-01", 10), RoomStatus.ACTIVE);
 
-        given(reservationRepository.save(reservation)).willReturn(reservation);
+        given(reservationRepository.save(any(Reservation.class)))
+                .willAnswer(invocation -> invocation.getArgument(0));
+        given(roomRepository.findById(1L)).willReturn(Optional.of(roomObject));
+        given(userRepository.findById(1L)).willReturn(Optional.of(user));
 
-        reservationRepository.save(reservation);
+        reservationService.save(reservationRequestDto);
 
         then(reservationRepository).should().save(reservationCaptor.capture());
-        Reservation capturedReservation = reservationCaptor.getValue();
+        Reservation saved = reservationCaptor.getValue();
 
-        assertEquals(reservation, capturedReservation);
+        assertEquals(begin, saved.getBeginDate());
+        assertEquals(end, saved.getEndDate());
+        assertEquals(ReservationStatus.ACTIVE, saved.getStatus());
+        assertEquals(10, saved.getNumberOfPeople());
+        assertSame(user, saved.getUser());
+        assertSame(roomObject, saved.getRoom());
     }
 
     @Test
