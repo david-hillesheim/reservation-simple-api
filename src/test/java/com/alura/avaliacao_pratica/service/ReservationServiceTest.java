@@ -1,9 +1,7 @@
 package com.alura.avaliacao_pratica.service;
 
 import com.alura.avaliacao_pratica.dto.reservation.ReservationRequestDto;
-import com.alura.avaliacao_pratica.dto.reservation.ReservationResponseDto;
 import com.alura.avaliacao_pratica.dto.room.RoomRequestDto;
-import com.alura.avaliacao_pratica.dto.user.UserRequestDto;
 import com.alura.avaliacao_pratica.exception.ReservationException;
 import com.alura.avaliacao_pratica.model.Reservation;
 import com.alura.avaliacao_pratica.model.Room;
@@ -20,7 +18,6 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -30,7 +27,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 
-@SpringBootTest
 @ExtendWith(MockitoExtension.class)
 public class ReservationServiceTest {
 

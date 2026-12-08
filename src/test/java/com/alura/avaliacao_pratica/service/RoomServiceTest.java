@@ -13,7 +13,6 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -27,7 +26,6 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
 
 @ExtendWith(MockitoExtension.class)
-@SpringBootTest
 public class RoomServiceTest {
 
     @InjectMocks
@@ -145,5 +143,20 @@ public class RoomServiceTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
 
-    //| 7 | `activateRoom` com sala inexistente | `NotFoundException`. |
+    @Test
+    void shouldThrowExceptionForActivatingNonexistingRoom() {
+        given(roomRepository.findById(1L)).willReturn(Optional.empty());
+
+        NotFoundException ex = assertThrows(
+                NotFoundException.class,
+                () -> roomService.activateRoom(1L)
+        );
+
+        assertEquals(
+                "Nenhuma sala encontrada para o id: 1",
+                ex.getMessage()
+        );
+
+        then(roomRepository).should(never()).save(any(Room.class));
+    }
 }
