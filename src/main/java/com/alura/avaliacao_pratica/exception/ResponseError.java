@@ -6,6 +6,6 @@ import java.time.LocalDateTime;
 
 public record ResponseError(
    HttpStatus httpStatus,
-   String messsage,
+   String message,
    LocalDateTime errorTime
 ) {}
