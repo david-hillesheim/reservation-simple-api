@@ -5,6 +5,10 @@ import com.alura.avaliacao_pratica.dto.user.UserResponseDto;
 import com.alura.avaliacao_pratica.exception.NotFoundException;
 import com.alura.avaliacao_pratica.service.UserService;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
@@ -13,6 +17,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -20,6 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
 @WebMvcTest(UserController.class)
+@ExtendWith(MockitoExtension.class)
 public class UserControllerTests {
 
     @Autowired
@@ -27,6 +34,9 @@ public class UserControllerTests {
 
     @MockitoBean
     private UserService service;
+
+    @Captor
+    private ArgumentCaptor<UserRequestDto> requestDtoCaptor;
 
     @Test
     void shouldReturn200ForValidUserCreation() throws Exception{
@@ -103,7 +113,7 @@ public class UserControllerTests {
     @Test
     void shouldThrowExceptionForNonexistentUser() throws Exception{
         given(service.findById(1L))
-                .willThrow(NotFoundException.class);
+                .willThrow(new NotFoundException("Nenhum usuário encontrado para o id: 1"));
 
         mvc.perform(get("/users/1"))
                 .andExpect(status().isNotFound())
@@ -111,12 +121,42 @@ public class UserControllerTests {
                 .andExpect(jsonPath("$.message").value("Nenhum usuário encontrado para o id: 1"));
     }
 
+    @Test
+    void shouldUpdatedUserCorrectly() throws Exception{
+        String json = """
+                {
+                    "name" : "novo nome",
+                    "email" : "novoemail@email.com"
+                }
+                """;
+
+        given(service.update(1L, new UserRequestDto(
+                "novo nome",
+                "novoemail@email.com"
+        ))).willReturn(new UserResponseDto(
+                1L,
+                "novo nome",
+                "novoemail@email.com"
+        ));
+
+        mvc.perform(put("/users/1")
+                .content(json)
+                .contentType(MediaType.APPLICATION_JSON)
+        )
+                .andExpect(jsonPath("$.name").value("novo nome"))
+                .andExpect(jsonPath("$.email").value("novoemail@email.com"));
+
+        then(service).should().update(eq(1L), requestDtoCaptor.capture());
+        UserRequestDto userRequestDto = requestDtoCaptor.getValue();
+
+        assertEquals("novo nome", userRequestDto.name());
+        assertEquals("novoemail@email.com", userRequestDto.email());
+    }
+
 }
 
 //| # | Teste | O que verificar |
 //|---|---|---|
-//| 4 | `GET /users/{id}` existente | Status 200 e campos do DTO. `verify(service).findById(1L)`. |
-//| 5 | `GET /users/{id}` inexistente | Service lança `NotFoundException`. Status 404, `$.httpStatus == "NOT_FOUND"` e `$.messsage` com a mensagem. |
 //| 6 | `PUT /users/{id}` | Status 200 e dados novos no JSON. `verify(service).update(eq(1L), any())` e captor com os valores enviados. |
 //| 7 | `PUT /users/{id}` inexistente | Status 404. |
 //| 8 | `DELETE /users/{id}` | Status 200, corpo vazio e `verify(service).deleteById(1L)`. |
