@@ -18,12 +18,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.Mockito.never;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(UserController.class)
 @ExtendWith(MockitoExtension.class)
@@ -65,7 +65,7 @@ public class UserControllerTests {
     }
 
     @Test
-    void shouldReturnAllUsers() throws Exception{
+    void shouldReturn200ForAllUsers() throws Exception{
         List<UserResponseDto> users = List.of(
                 new UserResponseDto(
                         1L,
@@ -88,7 +88,7 @@ public class UserControllerTests {
     }
 
     @Test
-    void shouldReturnEmptyListWhenThereAreNoUsers() throws Exception{
+    void shouldReturn200WhenThereAreNoUsers() throws Exception{
         given(service.findAll()).willReturn(List.of());
 
         mvc.perform(get("/users"))
@@ -111,7 +111,7 @@ public class UserControllerTests {
     }
 
     @Test
-    void shouldThrowExceptionForNonexistentUser() throws Exception{
+    void shouldReturn404ForNonexistentUser() throws Exception{
         given(service.findById(1L))
                 .willThrow(new NotFoundException("Nenhum usuário encontrado para o id: 1"));
 
@@ -153,11 +153,42 @@ public class UserControllerTests {
         assertEquals("novoemail@email.com", userRequestDto.email());
     }
 
-}
+    @Test
+    void shouldReturn404WhenUpdatingNonexistingUser() throws Exception {
+        String json = """
+                {
+                    "name" : "novo nome",
+                    "email" : "novoemail@email.com"
+                }
+                """;
 
-//| # | Teste | O que verificar |
-//|---|---|---|
-//| 6 | `PUT /users/{id}` | Status 200 e dados novos no JSON. `verify(service).update(eq(1L), any())` e captor com os valores enviados. |
-//| 7 | `PUT /users/{id}` inexistente | Status 404. |
-//| 8 | `DELETE /users/{id}` | Status 200, corpo vazio e `verify(service).deleteById(1L)`. |
-//| 9 | Id não numérico | `GET /users/abc` dá 400 e `verifyNoInteractions(service)`. |
+        given(service.update(1L, new UserRequestDto(
+                "novo nome",
+                "novoemail@email.com"
+        ))).willThrow(new NotFoundException("Nenhum usuário encontrado para o id: 1"));
+
+        mvc.perform(put("/users/1")
+                .content(json)
+                .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.httpStatus").value("404 NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("Nenhum usuário encontrado para o id: 1"));
+    }
+
+    @Test
+    void shouldReturn200ForDeletingUserCorrectly()throws Exception {
+        mvc.perform(delete("/users/1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(""));
+
+        then(service).should().deleteById(1L);
+    }
+
+    @Test
+    void shouldReturn400ForNonNumericId() throws Exception {
+        mvc.perform(get("/users/abc"))
+                .andExpect(status().isBadRequest());
+        then(service).should(never()).findById(any());
+    }
+
+}
