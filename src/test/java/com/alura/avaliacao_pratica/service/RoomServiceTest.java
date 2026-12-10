@@ -131,16 +131,13 @@ public class RoomServiceTest {
 
         given(roomRepository.findById(1L)).willReturn(Optional.of(room));
 
-        ResponseEntity<RoomResponseDto> response = roomService.deactivateRoom(1L);
-
-        RoomResponseDto dto = response.getBody();
+        RoomResponseDto response = roomService.deactivateRoom(1L);
 
         then(roomRepository).should().save(roomCaptor.capture());
         Room roomObject = roomCaptor.getValue();
 
-        assertEquals(RoomStatus.INACTIVE, dto.status());
+        assertEquals(RoomStatus.INACTIVE, response.status());
         assertEquals(RoomStatus.INACTIVE, roomObject.getStatus());
-        assertEquals(HttpStatus.OK, response.getStatusCode());
     }
 
     @Test

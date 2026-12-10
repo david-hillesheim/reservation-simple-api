@@ -44,11 +44,11 @@ public class RoomController {
 
     @PatchMapping("/{id}/deactivate")
     public ResponseEntity<RoomResponseDto> deactivateRoom(@PathVariable Long id) {
-        return service.deactivateRoom(id);
+        return ResponseEntity.ok(service.deactivateRoom(id));
     }
 
     @PatchMapping("/{id}/activate")
     public ResponseEntity<RoomResponseDto> activateRoom(@PathVariable Long id) {
-        return service.activateRoom(id);
+        return ResponseEntity.ok(service.activateRoom(id));
     }
 }

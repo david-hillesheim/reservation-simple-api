@@ -53,7 +53,7 @@ public class RoomService {
         repository.deleteById(id);
     }
 
-    public ResponseEntity<RoomResponseDto> deactivateRoom(Long id) {
+    public RoomResponseDto deactivateRoom(Long id) {
         Room room = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Nenhuma sala encontrada para o id: " + id));
 
@@ -61,10 +61,10 @@ public class RoomService {
 
         repository.save(room);
 
-        return ResponseEntity.ok().body(new RoomResponseDto(room));
+        return new RoomResponseDto(room);
     }
 
-    public ResponseEntity<RoomResponseDto> activateRoom(Long id) {
+    public RoomResponseDto activateRoom(Long id) {
         Room room = repository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Nenhuma sala encontrada para o id: " + id));
 
@@ -72,7 +72,7 @@ public class RoomService {
 
         repository.save(room);
 
-        return ResponseEntity.ok().body(new RoomResponseDto(room));
+        return new RoomResponseDto(room);
     }
 }
 
