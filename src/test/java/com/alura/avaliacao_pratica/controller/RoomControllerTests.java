@@ -4,14 +4,12 @@ import com.alura.avaliacao_pratica.dto.room.RoomRequestDto;
 import com.alura.avaliacao_pratica.dto.room.RoomResponseDto;
 import com.alura.avaliacao_pratica.exception.NotFoundException;
 import com.alura.avaliacao_pratica.exception.StatusException;
-import com.alura.avaliacao_pratica.model.Room;
 import com.alura.avaliacao_pratica.model.enums.RoomStatus;
 import com.alura.avaliacao_pratica.service.RoomService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -22,10 +20,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
-import static org.mockito.Mockito.never;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
