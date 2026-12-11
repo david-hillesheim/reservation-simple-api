@@ -3,6 +3,7 @@ package com.alura.avaliacao_pratica.controller;
 import com.alura.avaliacao_pratica.dto.room.RoomRequestDto;
 import com.alura.avaliacao_pratica.dto.room.RoomResponseDto;
 import com.alura.avaliacao_pratica.exception.NotFoundException;
+import com.alura.avaliacao_pratica.exception.StatusException;
 import com.alura.avaliacao_pratica.model.Room;
 import com.alura.avaliacao_pratica.model.enums.RoomStatus;
 import com.alura.avaliacao_pratica.service.RoomService;
@@ -184,14 +185,64 @@ public class RoomControllerTests {
     }
 
     @Test
-    void shouldReturn400ForDeactivatingDeactivatedRoom() {
+    void shouldReturn400WhenRoomIsAlreadyInactive() throws Exception {
+        given(service.deactivateRoom(1L))
+                .willThrow(new StatusException("Não é possível desativar uma sala que já está desativada!"));
 
+        mvc.perform(patch("/rooms/1/deactivate"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.httpStatus").value("400 BAD_REQUEST"))
+                .andExpect(jsonPath("$.message").value("Não é possível desativar uma sala que já está desativada!"));
+
+        then(service).should().deactivateRoom(1L);
+    }
+
+    @Test
+    void shouldActivateRoom() throws Exception {
+        given(service.activateRoom(1L))
+                .willReturn(new RoomResponseDto(1L, "Sala", 10, RoomStatus.ACTIVE));
+
+        mvc.perform(patch("/rooms/1/activate"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        then(service).should().activateRoom(1L);
+    }
+
+    @Test
+    void shouldReturn400WhenRoomIsAlreadyActive() throws Exception {
+        given(service.activateRoom(1L))
+                .willThrow(new StatusException("Não é possível ativar uma sala que já está ativada!"));
+
+        mvc.perform(patch("/rooms/1/activate"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.httpStatus").value("400 BAD_REQUEST"))
+                .andExpect(jsonPath("$.message").value("Não é possível ativar uma sala que já está ativada!"));
+    }
+
+    @Test
+    void shouldReturn404ForActivatingNonexistentRoom() throws Exception {
+        given(service.activateRoom(1L))
+                .willThrow(new NotFoundException("Nenhuma sala encontrada para o id: 1"));
+
+        mvc.perform(patch("/rooms/1/activate"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.httpStatus").value("404 NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("Nenhuma sala encontrada para o id: 1"));
+
+        then(service).should().activateRoom(1L);
+    }
+
+    @Test
+    void shouldReturn404ForDeactivatingNonexistentRoom() throws Exception {
+        given(service.deactivateRoom(1L))
+                .willThrow(new NotFoundException("Nenhuma sala encontrada para o id: 1"));
+
+        mvc.perform(patch("/rooms/1/deactivate"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.httpStatus").value("404 NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("Nenhuma sala encontrada para o id: 1"));
+
+        then(service).should().deactivateRoom(1L);
     }
 }
-
-//| # | Teste | O que verificar |
-//|---|---|---|
-//| 9 | `PATCH /rooms/{id}/deactivate` em sala já inativa | Service lança `StatusException`. Status 400, `$.httpStatus == "BAD_REQUEST"` e a mensagem. |
-//| 10 | `PATCH /rooms/{id}/activate` | Status 200 e `$.status == "ACTIVE"`. |
-//| 11 | `PATCH /rooms/{id}/activate` em sala já ativa | Status 400. |
-//| 12 | `PATCH` em sala inexistente | Status 404. |
