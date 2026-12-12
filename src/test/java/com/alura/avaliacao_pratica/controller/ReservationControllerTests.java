@@ -20,10 +20,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -143,15 +145,96 @@ public class ReservationControllerTests {
 
         then(service).should().findAll();
     }
+
+    @Test
+    void shouldReturnReservationById() throws Exception {
+        given(service.findById(1L))
+                .willReturn(new ReservationResponseDto(1L, begin, end, 10, ReservationStatus.ACTIVE));
+
+        mvc.perform(get("/reservations/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L))
+                .andExpect(jsonPath("$.beginDate").value("2026-11-30T11:00:00"))
+                .andExpect(jsonPath("$.endDate").value("2026-11-30T13:00:00"))
+                .andExpect(jsonPath("$.numberOfPeople").value(10))
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        then(service).should().findById(1L);
+    }
+
+    @Test
+    void shouldReturn404ForNonexistentReservation() throws Exception {
+        given(service.findById(1L))
+                .willThrow(new NotFoundException("Nenhuma reserva encontrada para o id: 1"));
+
+        mvc.perform(get("/reservations/1"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.httpStatus").value("404 NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("Nenhuma reserva encontrada para o id: 1"));
+
+        then(service).should().findById(1L);
+    }
+
+    @Test
+    void shouldUpdateReservation() throws Exception {
+        LocalDateTime beginReservation = LocalDateTime.of(2026, 11, 30, 12, 0, 0);
+        LocalDateTime endReservation = LocalDateTime.of(2026, 11, 30, 14, 0, 0);
+
+        String json = """
+            {
+                "beginDate" : "2026-11-30T12:00:00",
+                "endDate" : "2026-11-30T14:00:00",
+                "roomId" : 1,
+                "userId" : 1,
+                "numberOfPeople" : 15
+            }
+            """;
+
+        given(service.update(1L, new ReservationRequestDto(beginReservation, endReservation, 1L, 1L, 15)))
+                .willReturn(new ReservationResponseDto(1L, beginReservation, endReservation, 15, ReservationStatus.ACTIVE));
+
+        mvc.perform(put("/reservations/1")
+                .content(json)
+                .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.beginDate").value("2026-11-30T12:00:00"))
+                .andExpect(jsonPath("$.endDate").value("2026-11-30T14:00:00"));
+
+        then(service).should().update(eq(1L), requestDtoCaptor.capture());
+        ReservationRequestDto dto = requestDtoCaptor.getValue();
+
+        assertEquals(beginReservation, dto.beginDate());
+        assertEquals(endReservation, dto.endDate());
+    }
+
+    @Test
+    void shouldReturn400ForExceededReservationCapacity() throws Exception {
+        String json = """
+            {
+                "beginDate" : "2026-11-30T11:00:00",
+                "endDate" : "2026-11-30T13:00:00",
+                "roomId" : 1,
+                "userId" : 1,
+                "numberOfPeople" : 15
+            }
+            """;
+
+        given(service.update(1L, new ReservationRequestDto(begin, end, 1L, 1L, 15)))
+                .willThrow(new ReservationException("Capacidade maior que a disponível para a sala!"));
+
+        mvc.perform(put("/reservations/1")
+                .content(json)
+                .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.httpStatus").value("400 BAD_REQUEST"))
+                .andExpect(jsonPath("$.message").value("Capacidade maior que a disponível para a sala!"));
+
+        then(service).should().update(eq(1L), any(ReservationRequestDto.class));
+    }
 }
 
 //| # | Teste | O que verificar |
 //|---|---|---|
-//| 5 | `GET /reservations` | Status 200 e lista com os campos certos. |
-//| 6 | `GET /reservations/{id}` existente | Status 200 e campos do DTO. |
-//| 7 | `GET /reservations/{id}` inexistente | Status 404 e `$.messsage` com "Nenhuma reserva encontrada para o id: 1". |
-//| 8 | `PUT /reservations/{id}` | Status 200 e dados novos. `verify(service).update(eq(1L), any())` e captor com os valores enviados. |
-//| 9 | `PUT /reservations/{id}` com capacidade excedida | Status 400 e a mensagem. |
 //| 10 | `DELETE /reservations/{id}` | Status 200, corpo vazio e `verify(service).deleteById(1L)`. |
 //| 11 | `PATCH /reservations/{id}/cancel` | Simule com `willReturn(ResponseEntity.ok(dto))`. Status 200 e `$.status == "CANCELED"`. |
 //| 12 | `PATCH /reservations/{id}/cancel` em reserva já cancelada | Service lança `StatusException`. Status 400. |
