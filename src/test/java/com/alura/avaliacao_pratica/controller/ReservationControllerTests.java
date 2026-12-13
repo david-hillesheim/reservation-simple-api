@@ -4,6 +4,7 @@ import com.alura.avaliacao_pratica.dto.reservation.ReservationRequestDto;
 import com.alura.avaliacao_pratica.dto.reservation.ReservationResponseDto;
 import com.alura.avaliacao_pratica.exception.NotFoundException;
 import com.alura.avaliacao_pratica.exception.ReservationException;
+import com.alura.avaliacao_pratica.exception.StatusException;
 import com.alura.avaliacao_pratica.model.enums.ReservationStatus;
 import com.alura.avaliacao_pratica.service.ReservationService;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -231,11 +233,51 @@ public class ReservationControllerTests {
 
         then(service).should().update(eq(1L), any(ReservationRequestDto.class));
     }
-}
 
-//| # | Teste | O que verificar |
-//|---|---|---|
-//| 10 | `DELETE /reservations/{id}` | Status 200, corpo vazio e `verify(service).deleteById(1L)`. |
-//| 11 | `PATCH /reservations/{id}/cancel` | Simule com `willReturn(ResponseEntity.ok(dto))`. Status 200 e `$.status == "CANCELED"`. |
-//| 12 | `PATCH /reservations/{id}/cancel` em reserva já cancelada | Service lança `StatusException`. Status 400. |
-//| 13 | `PATCH /reservations/{id}/cancel` inexistente | Status 404. |
+    @Test
+    void shouldDeleteReservation() throws Exception {
+        mvc.perform(delete("/reservations/1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(""));
+
+        then(service).should().deleteById(1L);
+    }
+
+    @Test
+    void shouldCancelReservation() throws Exception {
+        given(service.cancelReservation(1L))
+                .willReturn(ResponseEntity.ok(new ReservationResponseDto(1L, begin, end, 10, ReservationStatus.CANCELED)));
+
+        mvc.perform(patch("/reservations/1/cancel"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELED"));
+
+        then(service).should().cancelReservation(1L);
+    }
+
+    @Test
+    void shouldReturn400WhenReservationIsAlreadyCanceled() throws Exception {
+        given(service.cancelReservation(1L))
+                .willThrow(new StatusException("Não é possível cancelar uma reserva que já está cancelada!"));
+
+        mvc.perform(patch("/reservations/1/cancel"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.httpStatus").value("400 BAD_REQUEST"))
+                .andExpect(jsonPath("$.message").value("Não é possível cancelar uma reserva que já está cancelada!"));
+
+        then(service).should().cancelReservation(1L);
+    }
+
+    @Test
+    void shouldReturn404ForCancelingNonexistentReservation() throws Exception {
+        given(service.cancelReservation(1L))
+                .willThrow(new NotFoundException("Nenhuma reserva encontrada para o id: 1"));
+
+        mvc.perform(patch("/reservations/1/cancel"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.httpStatus").value("404 NOT_FOUND"))
+                .andExpect(jsonPath("$.message").value("Nenhuma reserva encontrada para o id: 1"));
+
+        then(service).should().cancelReservation(1L);
+    }
+}
